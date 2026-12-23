@@ -134,7 +134,7 @@ RSpec.describe 'SlimGraphR University provider' do
 
   it 'discovers an installed three-step Diagram Intent course and its packaged demos' do
     skip 'released StreamWeaver does not yet include external University courses' unless
-      ENV['STREAM_WEAVER_SOURCE'] == 'git'
+      ENV['STREAM_WEAVER_SOURCE'] == 'git' || stream_weaver_specification.version >= Gem::Version.new('0.4.0')
     course_catalog = File.join(stream_weaver_specification.full_gem_path,
                                'lib', 'stream_weaver', 'university', 'course_catalog.rb')
     expect(File).to exist(course_catalog)
@@ -187,8 +187,11 @@ RSpec.describe 'SlimGraphR University provider' do
       abort 'CLI selected the wrong demo' unless selected_demo == demos.fetch('canvas')
 
       source = File.read(demos.fetch('canvas'), encoding: 'UTF-8')
-      live = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'diagram-intent')
-      abort "live render failed: #{live.error}" if live.error
+      bridge = StreamWeaver::Canvas::Bridge.new
+      bridge.handle_claude_message(type: 'create', name: 'diagram-intent')
+      response = bridge.handle_claude_message(type: 'push', name: 'diagram-intent', dsl: source)
+      abort "live render failed: #{response.inspect}" unless response[:type] == 'push_ok'
+      live = bridge.get_session('diagram-intent')
       reopened = StreamWeaver::Canvas::Reader.render_doc(source).html
       exported = StreamWeaver::Export::HtmlExporter.from_dsl(source).to_html
       abort 'missing diagram output' unless [live.html, reopened, exported].all? { |html| html.include?('<svg') }
@@ -242,7 +245,7 @@ RSpec.describe 'SlimGraphR University provider' do
           end
           [slim, weaver].each do |spec|
             installed_cache = spec.name == 'stream_weaver' &&
-              spec.full_gem_path.start_with?(File.join(Gem.dir, 'gems')) && File.file?(spec.cache_file)
+              Gem.path.any? { |path| spec.full_gem_path.start_with?(File.join(path, 'gems', '')) } && File.file?(spec.cache_file)
             package = if installed_cache
               spec.cache_file
             else

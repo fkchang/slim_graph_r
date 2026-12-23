@@ -1,4 +1,5 @@
 require 'spec_helper'
+require_relative 'live_canvas'
 require 'slim_graph_r/stream_weaver'
 require 'stream_weaver/component_renderer'
 require 'stream_weaver/canvas/bridge'
@@ -53,7 +54,7 @@ RSpec.describe 'StreamWeaver extension' do
     app = StreamWeaver::App.new('Spec')
     app.instance_eval(dsl)
     extension_html = StreamWeaver::ComponentRenderer.render_html(StreamWeaver::Adapter::AlpineJS.new, app.components)
-    live_html = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, dsl, session_name: 'responsive').html
+    live_html = LiveCanvas.push(dsl, session_name: 'responsive').html
     reader_html = StreamWeaver::Canvas::Reader.render_doc(dsl).html
     export_html = StreamWeaver::Export::HtmlExporter.from_dsl(dsl).to_html
 
@@ -68,8 +69,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders every gallery example through live canvas, Canvas Reader and export' do
     source = File.read(File.expand_path('../../examples/stream_weaver/gallery.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'gallery')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'gallery')
     expect(result.html.scan('<svg').size).to eq(SlimGraphR::Diagram::TYPES.length)
     expect(result.html).to include('data-sgr-venn="true"', 'data-sgr-loop="true"', 'data-sgr-fishbone="true"',
                                    'data-sgr-wardley="true"', 'data-sgr-treemap="true"', 'data-sgr-sankey="true"',
@@ -85,8 +85,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports radial examples with captions and no quantitative area fill' do
     source = File.read(File.expand_path('../../examples/stream_weaver/radial.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'radial')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'radial')
     expect(result.html).to include('data-polar-chart="true"', 'data-radar-chart="true"', 'AREA HAS NO MEANING')
     expect(result.html).not_to match(/<polygon[^>]+data-radar-entity[^>]+fill="(?!none)/)
     reopened = StreamWeaver::Canvas::Reader.render_doc(source).html
@@ -98,8 +97,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports Wardley examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/wardleys.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'wardleys')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'wardleys')
     expect(result.html.scan('data-sgr-wardley="true"').size).to eq(2)
     expect(result.html).to include('data-sgr-wardley-dependency=', 'data-sgr-wardley-movement=',
                                    'overflow-x:auto', 'tabindex="0"', 'role="region"')
@@ -114,8 +112,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports database-schema examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/database_schemas.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'database-schemas')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'database-schemas')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('data-sgr-db-schema-diagram="true"', 'data-sgr-db-column="orders:customer_id"', 'ON DELETE RESTRICT')
     expect(result.html).to include('data-sgr-display-scale="1.333"', 'overflow-x:auto', 'min-width:')
@@ -128,8 +125,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports the ownership example with inline org semantics' do
     source = File.read(File.expand_path('../../examples/stream_weaver/org_charts.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'org-charts')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'org-charts')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('sgr-org-rule', 'SETUP NEEDED', 'Production release')
 
@@ -141,8 +137,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports the bounded state-machine example with inline semantics' do
     source = File.read(File.expand_path('../../examples/stream_weaver/state_machines.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'state-machines')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'state-machines')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('data-sgr-state-entry', 'data-sgr-state-final', 'data-sgr-state-route="feedback"')
 
@@ -154,8 +149,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports dependency examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/dependencies.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'dependencies')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'dependencies')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('data-sgr-dependency="external"', 'data-sgr-cycle="true"', '3.2.1 · RubyGems')
 
@@ -167,8 +161,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports deployment examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/deployments.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'deployments')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'deployments')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('data-sgr-deployment-zone="edge"', 'data-sgr-infrastructure="api"',
                                    'data-sgr-artifact="otel sidecar"', 'data-sgr-network="primary-standby"')
@@ -183,8 +176,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports IT current-state examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/it_states.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'it-states')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'it-states')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(1)
     expect(result.html).to include('data-sgr-it-state="true"', 'data-sgr-phase="collection"',
                                    'data-sgr-system-state="pain_point"', 'data-sgr-crosscut="identity"')
@@ -199,8 +191,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports high-level examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/high_levels.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'high-levels')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'high-levels')
     expect(result.html.scan('data-sgr-high-level="true"').size).to eq(2)
     expect(result.html).to include('data-sgr-source-zone="true"', 'data-sgr-cluster="Kubernetes"',
                                    'data-sgr-vertical-concern="Security"')
@@ -215,8 +206,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports all three hierarchy-family examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/hierarchy_family.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'hierarchy-family')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'hierarchy-family')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(3)
     expect(result.html).to include('data-sgr-tree="true"', 'data-sgr-nested="true"', 'data-sgr-layers="true"')
 
@@ -229,8 +219,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports pyramid and medallion examples as static inline SVG' do
     source = File.read(File.expand_path('../../examples/stream_weaver/pyramids_medallions.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'pyramids-medallions')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'pyramids-medallions')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(3)
     expect(result.html).to include('data-sgr-pyramid="true"', 'data-sgr-medallion="true"')
     reopened = StreamWeaver::Canvas::Reader.render_doc(source).html
@@ -242,8 +231,7 @@ RSpec.describe 'StreamWeaver extension' do
 
   it 'renders, reopens and exports swimlane and process examples with UTF-8 intact' do
     source = File.read(File.expand_path('../../examples/stream_weaver/workflows.rb', __dir__), encoding: 'UTF-8')
-    result = StreamWeaver::Canvas::Bridge.new.send(:render_dsl, source, session_name: 'workflows')
-    expect(result.error).to be_nil
+    result = LiveCanvas.push(source, session_name: 'workflows')
     expect(result.html.scan('class="sgr-diagram"').size).to eq(2)
     expect(result.html).to include('data-sgr-swimlane="true"', 'data-sgr-process="true"', 'Survey delivery — ownership')
     reopened = StreamWeaver::Canvas::Reader.render_doc(source).html
